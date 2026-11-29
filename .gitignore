@@ -1,25 +1,42 @@
-# Python
+# Python y entornos virtuales
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
 
-# Credenciales
+# Credenciales y llaves privadas (nunca bloquear metrics.json de evidence/)
 .env
 .env.*
 *.pem
 *.key
+*credentials*.json
+*service-account*.json
+*service_account*.json
+*-key.json
 
-# Datos pesados
+# Datos pesados y comprimidos
 *.parquet
+*.snappy.parquet
+*.crc
 *.zip
 *.tar
 *.tar.gz
 
-# Spark
+# Modelos binarios locales
+*.pkl
+*.joblib
+*.model/
+models_bin/
+
+# Spark / Jupyter
 spark-warehouse/
 metastore_db/
 derby.log
+.ipynb_checkpoints/
 
-# Sistema
+# Sistema operativo e IDEs
 .DS_Store
 Thumbs.db

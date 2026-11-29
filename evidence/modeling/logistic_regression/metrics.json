@@ -1,0 +1,30 @@
+{
+  "model_family": "LogisticRegression",
+  "owner": "maryory",
+  "status": "PENDING_GCS_SYNC",
+  "note": "Ejecutar src/modeling/40_compare_models.py en Dataproc para volcar automáticamente las métricas reales desde el Parquet en GCS.",
+  "best_config": {
+    "regParam": 0.01,
+    "elasticNetParam": 0.0,
+    "threshold": 0.65
+  },
+  "test_metrics": {
+    "pr_auc": null,
+    "roc_auc": null,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "accuracy": null,
+    "confusion_matrix": {
+      "tp": null,
+      "fp": null,
+      "fn": null,
+      "tn": null
+    }
+  },
+  "artifacts_gcs": {
+    "model": "gs://ransa-big-data-2026-lake/models/final/logistic_regression_2026/",
+    "metrics": "gs://ransa-big-data-2026-lake/gold/model_metrics/logistic_regression_test_2026/",
+    "predictions": "gs://ransa-big-data-2026-lake/gold/predictions/logistic_regression_test_2026/"
+  }
+}

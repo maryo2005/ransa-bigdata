@@ -1,30 +1,30 @@
-{
-  "model_family": "LogisticRegression",
-  "owner": "maryory",
-  "status": "PENDING_GCS_SYNC",
-  "note": "Ejecutar src/modeling/40_compare_models.py en Dataproc para volcar automáticamente las métricas reales desde el Parquet en GCS.",
-  "best_config": {
-    "regParam": 0.01,
-    "elasticNetParam": 0.0,
-    "threshold": 0.65
-  },
-  "test_metrics": {
-    "pr_auc": null,
-    "roc_auc": null,
-    "precision": null,
-    "recall": null,
-    "f1": null,
-    "accuracy": null,
-    "confusion_matrix": {
-      "tp": null,
-      "fp": null,
-      "fn": null,
-      "tn": null
-    }
-  },
-  "artifacts_gcs": {
-    "model": "gs://ransa-big-data-2026-lake/models/final/logistic_regression_2026/",
-    "metrics": "gs://ransa-big-data-2026-lake/gold/model_metrics/logistic_regression_test_2026/",
-    "predictions": "gs://ransa-big-data-2026-lake/gold/predictions/logistic_regression_test_2026/"
-  }
+﻿{
+    "model_family":  "LogisticRegression",
+    "owner":  "maryory",
+    "status":  "OK",
+    "note":  "Metricas finales sincronizadas desde gs://ransa-big-data-2026-lake/gold/model_metrics/logistic_regression_test_2026/ y verificadas sobre TEST de 1431 registros.",
+    "best_config":  {
+                        "regParam":  0.01,
+                        "elasticNetParam":  0.0,
+                        "threshold":  0.65
+                    },
+    "test_metrics":  {
+                         "pr_auc":  0.1903835307248935,
+                         "roc_auc":  0.59458626052448182,
+                         "precision":  0.25714285714285712,
+                         "recall":  0.31034482758620691,
+                         "f1":  0.28125,
+                         "accuracy":  0.83927323549965061,
+                         "confusion_matrix":  {
+                                                  "tp":  45,
+                                                  "fp":  130,
+                                                  "fn":  100,
+                                                  "tn":  1156
+                                              }
+                     },
+    "artifacts_gcs":  {
+                          "model":  "gs://ransa-big-data-2026-lake/models/final/logistic_regression_2026/",
+                          "metrics":  "gs://ransa-big-data-2026-lake/gold/model_metrics/logistic_regression_test_2026/",
+                          "predictions":  "gs://ransa-big-data-2026-lake/gold/predictions/logistic_regression_test_2026/"
+                      }
 }

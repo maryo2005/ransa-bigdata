@@ -134,3 +134,5 @@ gcloud dataproc clusters create ransa-spark \
 
 - **Marco normativo:** alineado con la **Ley N.° 29733** (Ley de Protección de Datos Personales) y su Reglamento (**D.S. N.° 016-2024-JUS**), además del **D.L. N.° 1412** y licencias abiertas de las fuentes estatales.
 - **Limitaciones principales:** se trabaja con datos históricos/batch (sin tráfico ni emergencias en tiempo real), el `RISK_SCORE` es una medida relativa y no una probabilidad calibrada, el grafo cubre el `80.36%` de los segmentos válidos con tramos bidireccionales y no incorpora restricciones operativas internas de Ransa (pesos, peajes, combustible ni reglas de flota). No reemplaza un sistema GPS o TMS operativo.
+
+

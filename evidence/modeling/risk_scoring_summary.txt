@@ -1,0 +1,45 @@
+SCORING DE RIESGO - RANDOM FOREST DEFINITIVO
+
+Modelo:
+Random Forest
+
+Dataset:
+gs://ransa-big-data-2026-lake/gold/dataset_modelado_final_2026/
+
+Modelo:
+gs://ransa-big-data-2026-lake/models/lorena/random_forest/final_model/
+
+Salida:
+gs://ransa-big-data-2026-lake/gold/riesgo_tramos_random_forest_2026/
+
+VALIDACIONES
+
+Registros procesados: 7058
+ID_TRAMO únicos: 7058
+
+Dimensión features dataset: 38
+Dimensión features modelo: 38
+
+Scores generados: 7058
+Scores nulos: 0
+Scores fuera de [0,1]: 0
+ID_TRAMO duplicados: 0
+
+RISK_SCORE mínimo:
+0.10102083683541459
+
+RISK_SCORE promedio:
+0.3696924348713576
+
+RISK_SCORE máximo:
+0.9080416549007029
+
+Predicción clase 0:
+5405
+
+Predicción clase 1:
+1653
+
+Interpretación:
+RISK_SCORE representa un score relativo de riesgo estimado por Random Forest.
+No corresponde a una probabilidad calibrada de afectación.

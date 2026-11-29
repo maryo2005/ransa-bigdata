@@ -1,0 +1,79 @@
+TIMESTAMP: 2026-11-29T05:55:48.849020565Z
+PRINCIPAL_EMAIL: mvalenciag2@upao.edu.pe
+METHOD_NAME: storage.buckets.update
+
+TIMESTAMP: 2026-11-29T05:55:46.645801842Z
+PRINCIPAL_EMAIL: mvalenciag2@upao.edu.pe
+METHOD_NAME: storage.buckets.update
+
+TIMESTAMP: 2026-11-29T05:30:05.264882Z
+PRINCIPAL_EMAIL: mvalenciag2@upao.edu.pe
+METHOD_NAME: google.cloud.dataproc.v1.ClusterController.CreateCluster
+
+TIMESTAMP: 2026-11-29T05:30:03.254682Z
+PRINCIPAL_EMAIL: 
+METHOD_NAME: google.cloud.dataproc.v1.NodeGroupController.CreateNodeGroup
+
+TIMESTAMP: 2026-11-29T05:27:42.926784Z
+PRINCIPAL_EMAIL: 
+METHOD_NAME: google.cloud.dataproc.v1.NodeGroupController.CreateNodeGroup
+
+TIMESTAMP: 2026-11-29T05:26:13.000753Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: v1.compute.instanceGroups.addInstances
+
+TIMESTAMP: 2026-11-29T05:26:12.076600Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: v1.compute.instanceGroups.addInstances
+
+TIMESTAMP: 2026-11-29T05:26:08.021265Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: v1.compute.instanceGroups.addInstances
+
+TIMESTAMP: 2026-11-29T05:26:05.944408Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: google.cloud.resourcemanager.v3.TagBindingsBulk.SetTagsForResource
+
+TIMESTAMP: 2026-11-29T05:26:05.848592Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: google.cloud.resourcemanager.v3.TagBindingsBulk.SetTagsForResource
+
+TIMESTAMP: 2026-11-29T05:26:05.288830644Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: iam.serviceAccounts.actAs
+
+TIMESTAMP: 2026-11-29T05:26:04.708812Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: google.cloud.resourcemanager.v3.TagBindingsBulk.SetTagsForResource
+
+TIMESTAMP: 2026-11-29T05:26:04.289076314Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: iam.serviceAccounts.actAs
+
+TIMESTAMP: 2026-11-29T05:26:04.002755Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: google.cloud.resourcemanager.v3.TagBindingsBulk.SetTagsForResource
+
+TIMESTAMP: 2026-11-29T05:26:02.860743Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: google.cloud.resourcemanager.v3.TagBindingsBulk.SetTagsForResource
+
+TIMESTAMP: 2026-11-29T05:26:02.778830778Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: iam.serviceAccounts.actAs
+
+TIMESTAMP: 2026-11-29T05:26:02.248721Z
+PRINCIPAL_EMAIL: 
+METHOD_NAME: google.cloud.dataproc.v1.NodeGroupController.CreateNodeGroup
+
+TIMESTAMP: 2026-11-29T05:26:01.769347Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: google.cloud.resourcemanager.v3.TagBindingsBulk.SetTagsForResource
+
+TIMESTAMP: 2026-11-29T05:26:00.815893Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: v1.compute.regionInstanceGroupManagers.createInstances
+
+TIMESTAMP: 2026-11-29T05:26:00.772269Z
+PRINCIPAL_EMAIL: service-162487790996@dataproc-accounts.iam.gserviceaccount.com
+METHOD_NAME: beta.compute.regionInstanceGroupManagers.insert

@@ -1,0 +1,15 @@
+==================================================
+BUCKET: ransa-big-data-2026-lake
+==================================================
+OK: no existen allUsers ni allAuthenticatedUsers.
+
+==================================================
+BUCKET: dataproc-staging-southamerica-west1-162487790996-yo1gmaef
+==================================================
+OK: no existen allUsers ni allAuthenticatedUsers.
+
+==================================================
+BUCKET: dataproc-temp-southamerica-west1-162487790996-jlf7fxv3
+==================================================
+OK: no existen allUsers ni allAuthenticatedUsers.
+

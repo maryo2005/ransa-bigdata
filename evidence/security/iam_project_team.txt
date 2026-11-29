@@ -1,0 +1,14 @@
+user:akiara893@gmail.com,roles/dataproc.editor
+user:kaguilarc7@upao.edu.pe,roles/dataproc.editor
+user:lvasquezc18@upao.edu.pe,roles/dataproc.editor
+user:parroyot1@upao.edu.pe,roles/dataproc.editor
+user:akiara893@gmail.com,roles/iam.serviceAccountUser
+user:lvasquezc18@upao.edu.pe,roles/iam.serviceAccountUser
+user:akiara893@gmail.com,roles/logging.viewer
+user:kaguilarc7@upao.edu.pe,roles/logging.viewer
+user:lvasquezc18@upao.edu.pe,roles/logging.viewer
+user:parroyot1@upao.edu.pe,roles/logging.viewer
+user:akiara893@gmail.com,roles/monitoring.viewer
+user:kaguilarc7@upao.edu.pe,roles/monitoring.viewer
+user:lvasquezc18@upao.edu.pe,roles/monitoring.viewer
+user:parroyot1@upao.edu.pe,roles/monitoring.viewer

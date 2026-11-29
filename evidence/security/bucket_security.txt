@@ -1,0 +1,24 @@
+==================================================
+BUCKET: ransa-big-data-2026-lake
+==================================================
+location: SOUTHAMERICA-WEST1
+name: ransa-big-data-2026-lake
+public_access_prevention: enforced
+uniform_bucket_level_access: true
+
+==================================================
+BUCKET: dataproc-staging-southamerica-west1-162487790996-yo1gmaef
+==================================================
+location: SOUTHAMERICA-WEST1
+name: dataproc-staging-southamerica-west1-162487790996-yo1gmaef
+public_access_prevention: enforced
+uniform_bucket_level_access: false
+
+==================================================
+BUCKET: dataproc-temp-southamerica-west1-162487790996-jlf7fxv3
+==================================================
+location: SOUTHAMERICA-WEST1
+name: dataproc-temp-southamerica-west1-162487790996-jlf7fxv3
+public_access_prevention: enforced
+uniform_bucket_level_access: false
+

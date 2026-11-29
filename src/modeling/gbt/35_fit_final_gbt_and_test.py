@@ -5,9 +5,16 @@ from pyspark.sql.functions import col, when
 from pyspark.ml.classification import GBTClassifier
 from pyspark.ml.evaluation import BinaryClassificationEvaluator
 
-TUNING_PATH = "gs://ransa-big-data-2026-lake/gold/dataset_tuning_fit_validation_2026/"
 FINAL_PATH = "gs://ransa-big-data-2026-lake/gold/dataset_modelado_final_2026/"
 OUT_GCS = "gs://ransa-big-data-2026-lake/models/kiara"
+
+BEST_CFG = {
+    "maxIter": 50,
+    "maxDepth": 6,
+    "stepSize": 0.05,
+    "subsamplingRate": 0.8,
+    "seed": 42,
+}
 
 
 def evaluate_predictions(pred_df, label_col="label", raw_col="rawPrediction", pred_col="prediction"):
@@ -40,59 +47,9 @@ def evaluate_predictions(pred_df, label_col="label", raw_col="rawPrediction", pr
 
 
 def main():
-    spark = SparkSession.builder.appName("gbt-kiara-ransa").getOrCreate()
+    spark = SparkSession.builder.appName("fit-final-gbt-kiara-ransa").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
 
-    # 1. TUNING: FIT para entrenar, VALIDATION para elegir hiperparámetros (TEST prohibido)
-    df_tuning = spark.read.parquet(TUNING_PATH).select(
-        col("PARTITION"),
-        col("features"),
-        col("label").cast("double").alias("label"),
-        col("CLASS_WEIGHT_TUNING").cast("double").alias("weight"),
-    ).cache()
-
-    fit_df = df_tuning.filter(col("PARTITION") == "FIT").drop("PARTITION")
-    val_df = df_tuning.filter(col("PARTITION") == "VALIDATION").drop("PARTITION")
-
-    candidates = [
-        {"maxIter": 30, "maxDepth": 4, "stepSize": 0.1, "subsamplingRate": 0.8, "seed": 42},
-        {"maxIter": 50, "maxDepth": 5, "stepSize": 0.1, "subsamplingRate": 0.8, "seed": 42},
-        {"maxIter": 50, "maxDepth": 6, "stepSize": 0.05, "subsamplingRate": 0.8, "seed": 42},
-        {"maxIter": 80, "maxDepth": 5, "stepSize": 0.05, "subsamplingRate": 0.8, "seed": 42},
-    ]
-
-    tuning_results = []
-    best_cfg = None
-    best_val_pr_auc = -1.0
-
-    for cfg in candidates:
-        t0 = time.perf_counter()
-        gbt = GBTClassifier(
-            featuresCol="features",
-            labelCol="label",
-            weightCol="weight",
-            maxIter=cfg["maxIter"],
-            maxDepth=cfg["maxDepth"],
-            stepSize=cfg["stepSize"],
-            subsamplingRate=cfg["subsamplingRate"],
-            seed=cfg["seed"],
-        )
-        model = gbt.fit(fit_df)
-        val_preds = model.transform(val_df)
-        metrics = evaluate_predictions(val_preds)
-        elapsed = time.perf_counter() - t0
-
-        record = {**cfg, **metrics, "train_val_seconds": round(elapsed, 2)}
-        tuning_results.append(record)
-        print("VALIDATION CANDIDATE:", json.dumps(record))
-
-        if metrics["pr_auc"] > best_val_pr_auc:
-            best_val_pr_auc = metrics["pr_auc"]
-            best_cfg = cfg
-
-    df_tuning.unpersist()
-
-    # 2. ENTRENAMIENTO FINAL EN TRAIN Y EVALUACIÓN EN TEST (UNA SOLA VEZ)
     df_final = spark.read.parquet(FINAL_PATH).select(
         col("ID_TRAMO"),
         col("RUTA_JOIN"),
@@ -110,11 +67,11 @@ def main():
         featuresCol="features",
         labelCol="label",
         weightCol="weight",
-        maxIter=best_cfg["maxIter"],
-        maxDepth=best_cfg["maxDepth"],
-        stepSize=best_cfg["stepSize"],
-        subsamplingRate=best_cfg["subsamplingRate"],
-        seed=best_cfg["seed"],
+        maxIter=BEST_CFG["maxIter"],
+        maxDepth=BEST_CFG["maxDepth"],
+        stepSize=BEST_CFG["stepSize"],
+        subsamplingRate=BEST_CFG["subsamplingRate"],
+        seed=BEST_CFG["seed"],
     )
     final_model = final_gbt.fit(train_df)
     final_train_seconds = round(time.perf_counter() - t_final0, 2)
@@ -122,7 +79,6 @@ def main():
     test_preds = final_model.transform(test_df).cache()
     test_metrics = evaluate_predictions(test_preds)
 
-    # Baseline común: predecir siempre clase 0 en TEST
     baseline_preds = test_preds.withColumn("prediction", when(col("label") >= 0, 0.0).otherwise(0.0))
     baseline_metrics = evaluate_predictions(baseline_preds)
 
@@ -134,9 +90,8 @@ def main():
     summary = {
         "model_family": "GBTClassifier",
         "owner": "kiara",
-        "best_config": best_cfg,
+        "best_config": BEST_CFG,
         "final_train_seconds": final_train_seconds,
-        "tuning_validation_results": tuning_results,
         "test_metrics": test_metrics,
         "baseline_always_0_test_metrics": baseline_metrics,
     }

@@ -1,0 +1,58 @@
+{
+  "model_family": "DecisionTreeClassifier",
+  "owner": "alvaro",
+  "best_config": {
+    "config_id": 7,
+    "maxDepth": 5,
+    "minInstancesPerNode": 5,
+    "impurity": "gini",
+    "threshold": 0.60,
+    "numNodes": 43,
+    "treeDepth": 5
+  },
+  "validation_metrics": {
+    "pr_auc": 0.2446289762865462,
+    "roc_auc": 0.7334585182656197,
+    "precision": 0.30319148936170215,
+    "recall": 0.49137931034482757,
+    "f1": 0.37500000000000006,
+    "accuracy": 0.8312611012433393,
+    "confusion_matrix": {
+      "tp": 57,
+      "fp": 131,
+      "fn": 59,
+      "tn": 879
+    }
+  },
+  "test_metrics": {
+    "pr_auc": 0.1911089694535868,
+    "roc_auc": 0.6317504156164531,
+    "precision": 0.176,
+    "recall": 0.45517241379310347,
+    "f1": 0.2538461538461539,
+    "accuracy": 0.7288609364081062,
+    "confusion_matrix": {
+      "tp": 66,
+      "fp": 309,
+      "fn": 79,
+      "tn": 977
+    }
+  },
+  "baseline_always_0_test_metrics": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "accuracy": 0.8986722571628232,
+    "confusion_matrix": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 145,
+      "tn": 1286
+    }
+  },
+  "artifacts_gcs": {
+    "model": "gs://ransa-big-data-2026-lake/models/final/decision_tree_2026/",
+    "metrics": "gs://ransa-big-data-2026-lake/gold/model_metrics/decision_tree_test_2026/",
+    "predictions": "gs://ransa-big-data-2026-lake/gold/predictions/decision_tree_test_2026/"
+  }
+}

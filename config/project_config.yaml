@@ -1,0 +1,61 @@
+# Configuración centralizada del proyecto Big Data - Ransa Comercial S.A.
+
+gcp:
+  project_id: "ransa-big-data-2026"
+  region: "southamerica-west1"
+  dataproc_service_account: "ransa-dataproc@ransa-big-data-2026.iam.gserviceaccount.com"
+  dataproc_cluster_default: "ransa-spark"
+
+storage:
+  bucket_name: "ransa-big-data-2026-lake"
+  bucket_uri: "gs://ransa-big-data-2026-lake"
+  layers:
+    bronze: "gs://ransa-big-data-2026-lake/bronze"
+    silver: "gs://ransa-big-data-2026-lake/silver"
+    gold: "gs://ransa-big-data-2026-lake/gold"
+    models: "gs://ransa-big-data-2026-lake/models"
+    scalability_test: "gs://ransa-big-data-2026-lake/test/scalability"
+  silver_sources:
+    emergencias: "gs://ransa-big-data-2026-lake/silver/emergencias/"
+    red_vial: "gs://ransa-big-data-2026-lake/silver/red_vial/"
+    accidentes: "gs://ransa-big-data-2026-lake/silver/accidentes/"
+    flujo_peajes: "gs://ransa-big-data-2026-lake/silver/flujo_peajes/"
+    red_vial_geo: "gs://ransa-big-data-2026-lake/silver/red_vial_geo/"
+    transporte_carga: "gs://ransa-big-data-2026-lake/silver/transporte_carga/"
+  gold_datasets:
+    master_tramos: "gs://ransa-big-data-2026-lake/gold/master_tramos_2024/"
+    dataset_integrado: "gs://ransa-big-data-2026-lake/gold/dataset_integrado_tramos_2026/"
+    dataset_tuning: "gs://ransa-big-data-2026-lake/gold/dataset_tuning_fit_validation_2026/"
+    dataset_modelado_final: "gs://ransa-big-data-2026-lake/gold/dataset_modelado_final_2026/"
+    tramos_riesgo: "gs://ransa-big-data-2026-lake/gold/tramos_riesgo_2026/"
+    rutas_recomendadas: "gs://ransa-big-data-2026-lake/gold/rutas_recomendadas_2026/"
+  model_metrics_gcs:
+    logistic_regression: "gs://ransa-big-data-2026-lake/gold/model_metrics/logistic_regression_test_2026/"
+    random_forest: "gs://ransa-big-data-2026-lake/gold/model_metrics/random_forest_test_2026/"
+    gbt: "gs://ransa-big-data-2026-lake/models/kiara/metrics_report/"
+    decision_tree: "gs://ransa-big-data-2026-lake/gold/model_metrics/decision_tree_test_2026/"
+    comparison: "gs://ransa-big-data-2026-lake/gold/model_metrics/model_comparison_2026/"
+
+modeling:
+  primary_metric: "PR_AUC"
+  total_segments: 7058
+  total_routes: 160
+  num_features: 38
+  splits:
+    fit_rows: 4501
+    validation_rows: 1126
+    train_rows: 5627
+    test_rows: 1431
+    test_positives: 145
+
+optimization:
+  alpha_distance: 0.45
+  beta_risk: 0.55
+
+bigquery:
+  dataset_id: "ransa_gold_analytics"
+  location: "southamerica-west1"
+  tables:
+    fact_segment_risk: "hecho_riesgo_tramo"
+    route_recommendations: "rutas_recomendadas"
+    route_summary: "resumen_rutas"

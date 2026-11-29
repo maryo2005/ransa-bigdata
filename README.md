@@ -1,127 +1,138 @@
-# Big Data y Analítica para la Optimización de Rutas Logísticas
+# Optimización de Rutas Logísticas con Big Data y Analítica de Datos — Ransa Comercial S.A.
 
-## Empresa de aplicación
-**Ransa Comercial S.A.**
+Proyecto académico de la asignatura **Big Data y Analítica de Datos** (Universidad Privada Antenor Orrego - UPAO, periodo **2026-20**, Ciclo VIII). Integra seis fuentes públicas oficiales sobre infraestructura vial, emergencias, accidentes, flujo vehicular y transporte de carga para evaluar el riesgo por tramo de la Red Vial Nacional y apoyar la comparación de rutas logísticas para **Ransa Comercial S.A.**.
 
-## Integrantes
-- Kiara Aguilar Chacón
-- Álvaro Arroyo Terán
-- Maryory Valencia Galarreta
-- Lorena Vásquez Carrillo
+## Integrantes y roles
 
----
-
-## 1. Objetivo del Proyecto
-Integrar y analizar seis fuentes oficiales del sector transporte en el Perú (infraestructura vial, geometrías espaciales, emergencias viales, siniestralidad en carreteras, flujo en peajes y parque de transporte de carga) mediante una plataforma distribuida **Big Data Medallion (Bronze → Silver → Gold)** en **Google Cloud Platform**, con el fin de estimar el riesgo de afectación por tramo de la Red Vial Nacional y recomendar rutas logísticas óptimas equilibrando distancia y exposición al riesgo.
+| Integrante | 1.ª mitad del semestre | 2.ª mitad del semestre |
+| :--- | :--- | :--- |
+| **Aguilar Chacón, Kiara** | Calidad y documentación | Análisis y modelado |
+| **Arroyo Terán, Álvaro** | Coordinación | Ingeniería de datos |
+| **Valencia Galarreta, Maryory** | Análisis y modelado | Calidad y documentación |
+| **Vásquez Carrillo, Lorena** | Ingeniería de datos | Coordinación |[cite: 215, 216]
 
 ---
 
-## 2. Arquitectura de la Solución
+## Arquitectura de la solución
 
-### Evolución de infraestructura
-1. **Fase base On-Premise (laboratorio distribuido inicial):** clúster de dos nodos Debian 12 (`ransa-master` y `ransa-worker1`) interconectados por Tailscale con Hadoop 3.3.6 (HDFS + YARN), OpenJDK 17 y Apache Spark.
-2. **Arquitectura Cloud escalable (Google Cloud Platform):**
-   - **Proyecto GCP:** `ransa-big-data-2026` (`southamerica-west1`)
-   - **Data Lake Medallion:** Google Cloud Storage (`gs://ransa-big-data-2026-lake/`) en formato columnar **Apache Parquet + compresión Snappy**
-   - **Procesamiento distribuido y ML:** Google Cloud Dataproc + **PySpark / Spark MLlib**
-   - **Capa analítica serverless:** **Google BigQuery** (`ransa_gold_analytics`)
-   - **Consumo y visualización:** Looker Studio e interfaz interactiva en **Streamlit** (`app/`)
+Tras evaluar el entorno local (*On-Premise* con Hadoop/YARN/Spark y pruebas de memoria/CPU), la solución se desplegó en **Google Cloud Platform (GCP)** (`southamerica-west1`) desacoplando almacenamiento, cómputo y consumo analítico:
 
-Documentación detallada en [`docs/architecture/pipeline.md`](docs/architecture/pipeline.md) y controles IAM en [`docs/security/access_control.md`](docs/security/access_control.md).
+- **Almacenamiento (Data Lake Medallion en GCS):** bucket `gs://ransa-big-data-2026-lake/` organizado en capas **Bronze** (inmutable, ~330.06 MiB / 15 objetos), **Silver** (limpieza, estandarización y banderas de calidad en **Parquet + Snappy**) y **Gold** (tablas integradas, variables agregadas y conjuntos de modelado en **Parquet + Snappy**, incluyendo `dataset_integrado_tramos_2026/` con 7,058 tramos únicos y 88 columnas)[cite: 221, 238, 244, 245].
+- **Procesamiento distribuido:** clúster efímero **Cloud Dataproc** (`ransa-spark`, región `southamerica-west1`, 1 nodo master `e2-standard-2` y 2 nodos worker `e2-standard-2`, con `--delete-max-idle=60m`) ejecutando trabajos **Apache Spark / PySpark** y **Spark MLlib**[cite: 218, 221, 224].
+- **Optimización y grafos:** cálculo de `RISK_SCORE` con el modelo ganador (**Random Forest**), construcción del grafo vial (5,637 nodos y 5,666 aristas en la componente principal; 80.36% de cobertura de segmentos válidos) y optimización mediante **Dijkstra** bajo los criterios `SHORTEST`, `BALANCED` y `RISK_PRIORITY`.
+- **Capa analítica y consumo:** dataset `ransa-big-data-2026.ransa_gold_analytics` en **Google BigQuery** (tablas dimensionales/hechos y vistas como `vw_tramos_riesgo`, `vw_comparacion_rutas`, `vw_ruta_recomendada_detalle` y `vw_resumen_corredores`) y tablero en **Looker Studio**.
 
----
-
-## 3. Fuentes Oficiales Integradas (6 Datasets)
-
-| # | Fuente | Organismo | Rol en el Pipeline | Script Silver |
-| :-: | :--- | :--- | :--- | :--- |
-| 1 | Emergencias viales (2026) | MTC | Construcción de la variable objetivo `AFECTACION_TRAMO` | `src/silver/01_emergencias_bronze_to_silver.py` |
-| 2 | Red Vial Nacional | MTC | Maestro estructural de `7,058` tramos y `160` rutas | `src/silver/02_red_vial_bronze_to_silver.py` |
-| 3 | Accidentes en carreteras | OSITRAN | Siniestralidad histórica por corredor vial | `src/silver/03_accidentes_bronze_to_silver.py` |
-| 4 | Flujo vehicular en peajes | MTC | Intensidad de tránsito ligero/pesado | `src/silver/04_flujo_peajes_bronze_to_silver.py` |
-| 5 | Red Vial Geoespacial | MTC / IDEP | Atributos espaciales y longitud por tramo | `src/silver/05_red_vial_geo_bronze_to_silver.py` |
-| 6 | Transporte de carga | MTC | Flota habilitada pseudonimizada con SHA-256 (`1.39M` filas) | `src/silver/06_transporte_carga_bronze_to_silver.py` |
-
-El inventario maestro se encuentra en [`data/manifest/manifest.csv`](data/manifest/manifest.csv), muestras reproducibles en `data/sample/` y el consolidado de calidad en [`evidence/quality/quality_summary.csv`](evidence/quality/quality_summary.csv).
+```text
+Fuentes oficiales (MTC / OSITRAN / IDEP)
+  └─► Bronze (GCS: gs://ransa-big-data-2026-lake/bronze/)
+        └─► Silver (Dataproc + PySpark, Parquet + Snappy, flags DQ y SHA-256)
+              └─► Gold (dataset_integrado_tramos_2026/ y datasets ML)
+                    └─► Random Forest (Spark MLlib) ─► RISK_SCORE
+                          └─► Grafo vial + Dijkstra (SHORTEST / BALANCED / RISK_PRIORITY)
+                                └─► BigQuery (ransa_gold_analytics) ─► Looker Studio
+```
 
 ---
 
-## 4. Estructura del Repositorio
+## Fuentes de datos
+
+El proyecto utiliza exclusivamente fuentes públicas abiertas (sin datos internos privados de Ransa ni identificadores personales en texto plano en capas analíticas):
+
+1. **Emergencias en la Red Vial Nacional** — MTC (1,362 registros; 01/01/2026 – 20/08/2026).
+2. **Red Vial Nacional del Sistema Nacional de Carreteras (2022–2025)** — MTC (34,761 registros).
+3. **Red Vial Nacional Geoespacial (2024)** — MTC / IDEP (7,058 segmentos viales; shapefile/ZIP).
+4. **Transporte Terrestre de Carga Nacional (2022–2024 y 2025)** — MTC (1,394,094 registros en total en Silver; identificadores sensibles tratados con SHA-256 y campos innecesarios eliminados).
+5. **Accidentes de Tránsito - Carreteras (2019 – marzo 2026)** — OSITRAN (41,833 registros iniciales; trazabilidad con `FILA_HASH`).
+6. **Flujo vehicular registrado en las Unidades de Peaje de la Red Vial Nacional (2014–2026 I Trimestre)** — MTC (11,532 registros).
+
+---
+
+## Estructura del repositorio
 
 ```text
 ransa-bigdata/
-├── config/project_config.yaml      # Parámetros centralizados GCP, GCS, ML y BigQuery
-├── data/
-│   ├── manifest/manifest.csv       # Inventario de datasets oficiales
-│   └── sample/                     # Muestras ligeras CSV reproducibles
-├── docs/
-│   ├── architecture/pipeline.md    # Arquitectura extremo a extremo
-│   ├── cloud/dataproc_smoke_test.md
-│   ├── modeling/                   # Reportes individuales y model_comparison.md
-│   ├── bigquery/bigquery_design.md
-│   ├── security/access_control.md  # Gobierno IAM, UBLA y pseudonimización
-│   └── interface/system_design.md
-├── evidence/
-│   ├── quality/                    # Resumen consolidado de las 6 fuentes Silver
-│   ├── performance/                # Benchmark CSV vs. Parquet+Snappy (~3.14x mejora)
-│   ├── scalability/                # Pruebas 1x / 10x / 100x en Dataproc
-│   ├── modeling/                   # Métricas JSON/CSV, capturas y model_comparison.csv
-│   └── security/                   # Evidencias auditables de permisos IAM y buckets
+├── data/                 # manifest/ y sample/ (muestras/metadatos ligeros; sin datasets pesados)
+├── evidence/             # Evidencias de calidad, modelos, rendimiento, escalabilidad y seguridad
+├── notebooks/            # Notebooks exploratorios y de apoyo
+├── scripts/              # Scripts auxiliares
 ├── src/
-│   ├── smoke_test/                 # Verificación inicial de Dataproc + GCS
-│   ├── silver/                     # Limpieza, tipado y pseudonimización (01–06)
-│   ├── quality/                    # Perfilado individual y consolidado (01–07)
-│   ├── gold/                       # Integración de 7,058 tramos / 88 columnas (06–25)
-│   ├── modeling/                   # Preparación común (26–31), 4 modelos (32–39) y comparación (40)
-│   ├── performance/                # Benchmark formato CSV vs. Parquet
-│   ├── scalability/                # Generador sintético y benchmark 1x/10x/100x
-│   ├── optimization/               # Scoring global y optimizador multiobjetivo (41–44)
-│   └── bigquery/                   # Publicación y validación post-carga (45–46)
-├── sql/bigquery/                   # Vistas analíticas y consultas de dashboard (01–03)
-├── app/                            # Interfaz interactiva de apoyo logístico
-└── tests/                          # Suite de pruebas automatizadas con pytest
+│   ├── ingestion/        # Ingesta y carga a Bronze
+│   ├── transformation/   # Transformaciones hacia Silver / Gold
+│   ├── quality/          # Validaciones y consolidación de calidad (ej. 07_quality_summary.py)
+│   ├── integration/      # Integración por tramo, grafo vial y optimización de rutas
+│   └── modeling/         # Tuning, entrenamiento y evaluación de modelos (RF, DT, LR, GBT)
+├── .gitignore            # Exclusión de credenciales, .env y archivos pesados
+└── README.md
 ```
 
 ---
 
-## 5. Modelado Predictivo (`Spark MLlib`) y Resultados
+## Requisitos del entorno y configuración en GCP
 
-- **Dataset integrado Gold:** `7,058` tramos únicos (`160` rutas) y `38` features predictoras.
-- **Partición agrupada por `RUTA_JOIN` (cero fuga espacial):** `FIT = 4,501` | `VALIDATION = 1,126` | `TRAIN = 5,627` | `TEST = 1,431` (`145` positivos reales).
-- **Métrica principal de selección:** **PR-AUC** debido al desbalance de clases (`~10.1%` positivos).
+### Requisitos
+- Cuenta y proyecto en **Google Cloud Platform** con facturación/créditos activos (ej. `ransa-big-data-2026`) y región `southamerica-west1`.
+- **Google Cloud CLI (`gcloud`)** configurado y APIs habilitadas: `dataproc.googleapis.com`, `bigquery.googleapis.com`, `storage.googleapis.com` y `iam.googleapis.com`.
+- **Python 3.x** y **Apache Spark / PySpark** (en el entorno local o en Cloud Dataproc).
+- Cuenta de servicio dedicada para Dataproc con permisos acotados al bucket del proyecto, evitando credenciales personales en código.
 
-| Modelo | Scripts (`src/modeling/`) | PR-AUC (`TEST`) | ROC-AUC (`TEST`) | F1 (`TEST`) | Recall (`TEST`) |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **Random Forest** *(Líder actual)* | `random_forest/34_...`, `35_...` | **0.2221** | **0.7073** | **0.2813** | 0.3724 |
-| **Decision Tree** | `decision_tree/38_...`, `39_...` | 0.1911 | 0.6318 | 0.2538 | **0.4552** |
-| **Gradient-Boosted Trees (GBT)** | `gbt/36_...`, `37_...` | 0.1730 | 0.6342 | 0.2376 | 0.3310 |
-| **Logistic Regression** | `logistic_regression/32_...`, `33_...` | *En GCS (`40_compare_models.py`)* | — | — | — |
-
-Detalle completo en [`docs/modeling/model_comparison.md`](docs/modeling/model_comparison.md) y [`evidence/modeling/model_comparison.csv`](evidence/modeling/model_comparison.csv).
-
----
-
-## 6. Rendimiento, Escalabilidad, BigQuery e Interfaz
-
-- **Rendimiento (`src/performance/`):** sobre `1,394,094` registros de `transporte_carga`, **Parquet + Snappy** redujo la mediana de ejecución de `9.1150 s` a `2.9045 s` (**`~3.14x` más rápido** que CSV). Ver [`evidence/performance/benchmark_csv_vs_parquet_report.md`](evidence/performance/benchmark_csv_vs_parquet_report.md).
-- **Escalabilidad (`src/scalability/`):** validación controlada de volúmenes `1x`, `10x` y `100x` en Dataproc aislada bajo `gs://ransa-big-data-2026-lake/test/scalability/`. Ver [`evidence/scalability/scalability_report.md`](evidence/scalability/scalability_report.md).
-- **Optimización y Capa Analítica (`src/optimization/`, `src/bigquery/`, `app/`):** puntuación global de tramos (`SCORE_RIESGO`), función de costo compuesto $\text{Costo} = \alpha \cdot \text{Distancia}_{\text{norm}} + \beta \cdot \text{Riesgo}_{\text{norm}}$, publicación en `ransa_gold_analytics` (BigQuery) y consulta interactiva en `app/app.py`.
-
----
-
-## 7. Instalación y Ejecución
-
+### Variables y creación del bucket / clúster efímero
 ```bash
-# 1. Instalar dependencias locales
-pip install -r requirements.txt
+export PROJECT_ID="ransa-big-data-2026"
+export REGION="southamerica-west1"
+export BUCKET="${PROJECT_ID}-lake"
+export SA_NAME="ransa-dataproc"
 
-# 2. Ejecutar suite de validaciones locales
-pytest -q
+gcloud config set project "${PROJECT_ID}"
+gcloud config set compute/region "${REGION}"
 
-# 3. Consolidar comparación de modelos (Dataproc o modo local)
-spark-submit src/modeling/40_compare_models.py
-python src/modeling/40_compare_models.py --local-only
+gcloud storage buckets create "gs://${BUCKET}" \
+  --location="${REGION}" \
+  --uniform-bucket-level-access
 
-# 4. Ejecutar interfaz interactiva (etapa final)
-streamlit run app/app.py
+gcloud dataproc clusters create ransa-spark \
+  --region="${REGION}" \
+  --service-account="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --master-machine-type=e2-standard-2 \
+  --worker-machine-type=e2-standard-2 \
+  --num-workers=2 \
+  --master-boot-disk-size=50GB \
+  --worker-boot-disk-size=50GB \
+  --enable-component-gateway \
+  --delete-max-idle=60m \
+  --bucket="${BUCKET}"
 ```
+
+---
+
+## Orden de ejecución del pipeline
+
+> **Nota:** Verifica los nombres exactos de los scripts dentro de `src/` en la rama activa (por ejemplo `migracion-gcp`) antes de enviar los *jobs* a Dataproc o ejecutarlos en local.
+
+1. **Ingesta a Bronze (`src/ingestion/`):** descargar/validar las fuentes oficiales y cargar los archivos originales sin alterar a `gs://ransa-big-data-2026-lake/bronze/<fuente>/`.
+2. **Procesamiento Bronze → Silver (`src/transformation/`):** convertir codificaciones a UTF-8, normalizar geometrías y códigos de ruta (`RUTA_NORMALIZADA`), aplicar reglas de limpieza sin imputación artificial ni eliminación ciega de registros dudosos, seudonimizar identificadores sensibles con SHA-256 en transporte de carga y guardar en **Parquet + Snappy** bajo `gs://ransa-big-data-2026-lake/silver/`.
+3. **Control de calidad (`src/quality/`):** ejecutar `src/quality/07_quality_summary.py` para consolidar métricas, nulos y banderas `FLAG_*` (`evidence/quality/quality_summary.csv` y salidas en `gs://ransa-big-data-2026-lake/quality/`).
+4. **Integración a Gold y splits de modelado (`src/integration/` y `src/transformation/`):** generar el dataset integrado por tramo (`dataset_integrado_tramos_2026/`, 7,058 tramos únicos, `repartition(2)`), definir `AFECTACION_TRAMO` y preparar las particiones `FIT` (4,501), `VALIDATION` (1,126) y `TEST` (1,431).
+5. **Modelado y comparación (`src/modeling/`):** ajustar hiperparámetros en `FIT`/`VALIDATION` (sin tocar `TEST`), evaluar modelos en Spark MLlib (**Random Forest**, **Decision Tree**, **Logistic Regression** y **GBTClassifier**) y ejecutar la comparación final:
+   ```bash
+   python src/modeling/40_compare_models.py --local-only
+   ```
+6. **Scoring, grafo vial, optimización y BigQuery (`src/integration/`):** generar `RISK_SCORE` con **Random Forest** (`gs://ransa-big-data-2026-lake/gold/riesgo_tramos_random_forest_2026/`), construir el grafo vial, ejecutar **Dijkstra** (`SHORTEST`, `BALANCED`, `RISK_PRIORITY`) y cargar/validar tablas y vistas en `ransa-big-data-2026.ransa_gold_analytics` en BigQuery.
+7. **Escalabilidad y evidencias (`evidence/`):** ejecutar el benchmark en escenarios `1X`, `10X` y `100X` y revisar los resultados guardados en `evidence/`.
+
+---
+
+## Resultados clave
+
+- **Escalabilidad en Dataproc (benchmark):**
+  - `1X` (1,394,094 filas): `19.1427 s` (2 particiones, 2 executors).
+  - `10X` (13,940,940 filas): `9.3992 s` (3 particiones, 3 executors).
+  - `100X` (139,409,400 filas): `31.1623 s` (8 particiones, 4 executors).
+- **Selección de modelo en `TEST` (1,431 tramos; criterio principal `PR-AUC`):** **Random Forest** (`numTrees=100`, `maxDepth=8`, `minInstancesPerNode=1`) obtuvo `PR-AUC = 0.2221`, `ROC-AUC = 0.7073`, `F1 = 0.2813`, `Recall = 0.3724` y `Precision = 0.2259`, superando a Decision Tree (`0.1911`), Logistic Regression (`0.1904`) y GBTClassifier (`0.1730`).
+- **Optimización de rutas (caso de demostración):** la alternativa `BALANCED` redujo la exposición acumulada estimada en **35.99%** (de `553.9279` a `354.5469`) con un incremento de distancia del **5.39%** (`886.85 km` vs. `841.53 km` en `SHORTEST`).
+
+---
+
+## Privacidad, gobierno y limitaciones
+
+- **Marco normativo:** alineado con la **Ley N.° 29733** (Ley de Protección de Datos Personales) y su Reglamento (**D.S. N.° 016-2024-JUS**), además del **D.L. N.° 1412** y licencias abiertas de las fuentes estatales.
+- **Limitaciones principales:** se trabaja con datos históricos/batch (sin tráfico ni emergencias en tiempo real), el `RISK_SCORE` es una medida relativa y no una probabilidad calibrada, el grafo cubre el `80.36%` de los segmentos válidos con tramos bidireccionales y no incorpora restricciones operativas internas de Ransa (pesos, peajes, combustible ni reglas de flota). No reemplaza un sistema GPS o TMS operativo.

@@ -106,8 +106,6 @@ gcloud dataproc clusters create ransa-spark \
 
 ## Orden de ejecución del pipeline
 
-> **Nota:** Verifica los nombres exactos de los scripts dentro de `src/` en la rama activa (por ejemplo `migracion-gcp`) antes de enviar los *jobs* a Dataproc o ejecutarlos en local.
-
 1. **Ingesta a Bronze (`src/ingestion/`):** descargar/validar las fuentes oficiales y cargar los archivos originales sin alterar a `gs://ransa-big-data-2026-lake/bronze/<fuente>/`.
 2. **Procesamiento Bronze → Silver (`src/transformation/`):** convertir codificaciones a UTF-8, normalizar geometrías y códigos de ruta (`RUTA_NORMALIZADA`), aplicar reglas de limpieza sin imputación artificial ni eliminación ciega de registros dudosos, seudonimizar identificadores sensibles con SHA-256 en transporte de carga y guardar en **Parquet + Snappy** bajo `gs://ransa-big-data-2026-lake/silver/`.
 3. **Control de calidad (`src/quality/`):** ejecutar `src/quality/07_quality_summary.py` para consolidar métricas, nulos y banderas `FLAG_*` (`evidence/quality/quality_summary.csv` y salidas en `gs://ransa-big-data-2026-lake/quality/`).

@@ -92,10 +92,9 @@ def render_vista_inicio(
     )
 
     try:
-        with st.spinner("Consultando resumen nacional en BigQuery..."):
-            resumen = fn_resumen_red()
-            tramos = fn_tramos_mapa(limite=7100)
-            corredores = fn_corredores(limite=5)
+        resumen = fn_resumen_red()
+        tramos = fn_tramos_mapa(limite=2000)
+        corredores = fn_corredores(limite=5)
     except (BigQueryServiceError, Exception) as exc:
         mostrar_error_conexion(exc)
         return
@@ -154,8 +153,13 @@ def render_vista_inicio(
                 </div>
                 """)
             with c_head_r:
-                if st.button("Ver mapa completo ↗", key="btn_ir_mapa", width="stretch"):
-                    ir_a_seccion("Mapa de riesgo")
+                st.button(
+                    "Ver mapa completo ↗",
+                    key="btn_ir_mapa",
+                    on_click=ir_a_seccion,
+                    args=("Mapa de riesgo",),
+                    width="stretch",
+                )
 
             fig_red = construir_mapa_red_riesgo(tramos, altura=490, auto_encuadre=False)
             st.plotly_chart(fig_red, width="stretch", theme=None, config=PLOTLY_CHART_CONFIG)
@@ -186,8 +190,13 @@ def render_vista_inicio(
         {"".join(filas_top)}
         </div>
         """)
-        if st.button("Explorar análisis por corredor →", key="btn_ir_corredores", width="stretch"):
-            ir_a_seccion("Análisis por corredor")
+        st.button(
+            "Explorar análisis por corredor →",
+            key="btn_ir_corredores",
+            on_click=ir_a_seccion,
+            args=("Análisis por corredor",),
+            width="stretch",
+        )
 
         render_html("""
         <div class="ransa-card-dark" style="margin-top:12px;margin-bottom:10px;">
@@ -200,8 +209,13 @@ def render_vista_inicio(
         </div>
         </div>
         """)
-        if st.button("Planificar una ruta →", key="btn_ir_planificar", width="stretch"):
-            ir_a_seccion("Planificar ruta")
+        st.button(
+            "Planificar una ruta →",
+            key="btn_ir_planificar",
+            on_click=ir_a_seccion,
+            args=("Planificar ruta",),
+            width="stretch",
+        )
 
         render_html(f"""
         <div class="ransa-card" style="margin-top:12px;padding:16px 20px;">
@@ -241,9 +255,8 @@ def render_vista_planificar_ruta(
     )
 
     try:
-        with st.spinner("Cargando escenarios optimizados desde BigQuery..."):
-            escenarios_raw = fn_rutas_recomendadas(limite=20)
-            segmentos_detalle = fn_detalle_ruta()
+        escenarios_raw = fn_rutas_recomendadas(limite=20)
+        segmentos_detalle = fn_detalle_ruta()
     except (BigQueryServiceError, Exception) as exc:
         mostrar_error_conexion(exc)
         return
@@ -448,6 +461,7 @@ def render_vista_planificar_ruta(
 # =========================================================================
 
 def render_vista_mapa_riesgo(
+    fn_resumen_red,
     fn_catalogos,
     fn_tramos_mapa,
 ) -> None:
@@ -459,6 +473,7 @@ def render_vista_mapa_riesgo(
 
     try:
         catalogos = fn_catalogos()
+        resumen_global = fn_resumen_red()
     except (BigQueryServiceError, Exception) as exc:
         mostrar_error_conexion(exc)
         return
@@ -504,25 +519,30 @@ def render_vista_mapa_riesgo(
     hay_filtros = any(x is not None for x in (param_ruta, param_dep, param_nivel, param_pred))
 
     try:
-        with st.spinner("Consultando tramos georreferenciados en BigQuery..."):
-            tramos_filtrados = fn_tramos_mapa(
-                ruta=param_ruta,
-                departamento=param_dep,
-                nivel_riesgo=param_nivel,
-                prediccion=param_pred,
-                limite=7100,
-            )
+        tramos_filtrados = fn_tramos_mapa(
+            ruta=param_ruta,
+            departamento=param_dep,
+            nivel_riesgo=param_nivel,
+            prediccion=param_pred,
+            limite=2000,
+        )
     except (BigQueryServiceError, Exception) as exc:
         mostrar_error_conexion(exc)
         return
 
-    n_mostrados = len(tramos_filtrados)
-    prom_filtrado = (
-        sum(_safe_float(t.get("RISK_SCORE")) for t in tramos_filtrados) / n_mostrados
-        if n_mostrados > 0
-        else 0.0
-    )
-    n_pred_pos = sum(1 for t in tramos_filtrados if str(t.get("MODEL_PREDICTION")) == "1")
+    if hay_filtros:
+        n_mostrados = len(tramos_filtrados)
+        prom_filtrado = (
+            sum(_safe_float(t.get("RISK_SCORE")) for t in tramos_filtrados) / n_mostrados
+            if n_mostrados > 0
+            else 0.0
+        )
+        n_pred_pos = sum(1 for t in tramos_filtrados if str(t.get("MODEL_PREDICTION")) == "1")
+    else:
+        n_mostrados = _safe_int(resumen_global.get("total_tramos"), len(tramos_filtrados))
+        prom_filtrado = _safe_float(resumen_global.get("risk_score_promedio"), 0.3697)
+        n_pred_pos = _safe_int(resumen_global.get("tramos_prediccion_afectacion"), 0)
+
     pct_barra = max(4.0, min(100.0, prom_filtrado * 100.0))
 
     col_m, col_res = st.columns([2.05, 0.95], gap="medium")
@@ -530,9 +550,9 @@ def render_vista_mapa_riesgo(
     with col_m:
         with st.container(border=True):
             sub_txt = (
-                f"Perú · {n_mostrados:,} tramos mostrados"
+                f"Perú · {len(tramos_filtrados):,} tramos filtrados"
                 if hay_filtros
-                else f"Perú · {n_mostrados:,} tramos analizados"
+                else f"Perú · {n_mostrados:,} tramos analizados (Top {len(tramos_filtrados):,} renderizados)"
             )
             render_html(f"""
             <div style="padding:8px 12px 4px 12px;">
@@ -841,8 +861,7 @@ def render_vista_detalle_tramos(
     id_consulta = id_manual.strip() if id_manual.strip() else etiquetas_map[elegido_lbl]
 
     try:
-        with st.spinner(f"Consultando tramo {id_consulta} en BigQuery..."):
-            tramo = fn_tramo_por_id(id_consulta)
+        tramo = fn_tramo_por_id(id_consulta)
     except (BigQueryServiceError, Exception) as exc:
         mostrar_error_conexion(exc)
         return

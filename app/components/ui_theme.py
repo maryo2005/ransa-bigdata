@@ -1,8 +1,8 @@
 """ui_theme.py
 
 Sistema de diseño ejecutivo para Ransa Analytics — Inteligencia Vial.
-Garantiza CERO HTML crudo en pantalla eliminando toda sangría inicial en cada
-bloque renderizado con st.markdown(..., unsafe_allow_html=True).
+Garantiza CERO HTML crudo en pantalla, elimina elementos fantasma (data-stale)
+y fuerza contraste modo claro en todos los widgets aunque el navegador esté en modo oscuro.
 """
 
 import html as html_lib
@@ -27,22 +27,36 @@ def aplicar_estilos_globales() -> None:
     css = """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    :root {
+        color-scheme: light !important;
+    }
     html, body, [class*="css"] {
         font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-    .stApp {
+    /* Eliminar cualquier elemento fantasma / semitransparente de la vista previa durante recargas */
+    [data-stale="true"],
+    div[data-stale="true"],
+    .element-container[data-stale="true"],
+    section[data-testid="stSidebar"] [data-stale="true"] {
+        display: none !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    section[data-testid="stMain"] {
         background-color: #F6F8F7 !important;
-        color: #13251E;
+        color: #0F1F18 !important;
     }
     header[data-testid="stHeader"] {
         background: transparent !important;
     }
     .block-container {
-        padding-top: 1.2rem !important;
+        padding-top: 1.15rem !important;
         padding-bottom: 2.2rem !important;
         max-width: 1440px !important;
     }
-    /* Sidebar verde bosque oscuro (#0D2A1F) */
+    /* ================= SIDEBAR VERDE BOSQUE OSCURO (#0D2A1F) ================= */
     section[data-testid="stSidebar"] {
         background-color: #0D2A1F !important;
         border-right: 1px solid #163C2E !important;
@@ -59,20 +73,23 @@ def aplicar_estilos_globales() -> None:
     section[data-testid="stSidebar"] [role="radiogroup"] label {
         background: transparent !important;
         border-radius: 10px !important;
-        padding: 0.58rem 0.8rem !important;
+        padding: 0.58rem 0.85rem !important;
         margin: 0 !important;
         transition: background 0.15s ease !important;
         border: 1px solid transparent !important;
+        width: 100% !important;
     }
     section[data-testid="stSidebar"] [role="radiogroup"] label:hover {
-        background: rgba(255, 255, 255, 0.06) !important;
+        background: rgba(255, 255, 255, 0.07) !important;
     }
     section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
         background: #1B4636 !important;
         border: 1px solid #2A634D !important;
         font-weight: 600 !important;
     }
-    section[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {
+    /* Ocultar el círculo rojo nativo del radio en el sidebar */
+    section[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child,
+    section[data-testid="stSidebar"] [data-baseweb="radio"] > div:first-child {
         display: none !important;
     }
     section[data-testid="stSidebar"] button {
@@ -86,7 +103,114 @@ def aplicar_estilos_globales() -> None:
         background-color: #1E4F3D !important;
         border-color: #357A5F !important;
     }
-    /* Tarjetas ejecutivas */
+    /* ================= FORZAR ESTILO CLARO EN WIDGETS DEL ÁREA PRINCIPAL ================= */
+    section[data-testid="stMain"] label,
+    section[data-testid="stMain"] [data-testid="stWidgetLabel"],
+    section[data-testid="stMain"] [data-testid="stWidgetLabel"] p,
+    section[data-testid="stMain"] .stSelectbox label,
+    section[data-testid="stMain"] .stTextInput label,
+    section[data-testid="stMain"] .stNumberInput label,
+    section[data-testid="stMain"] .stSlider label {
+        color: #334B41 !important;
+        font-weight: 600 !important;
+        font-size: 0.75rem !important;
+        letter-spacing: 0.03em !important;
+    }
+    /* Selectbox cerrado */
+    section[data-testid="stMain"] .stSelectbox [data-baseweb="select"] > div,
+    section[data-testid="stMain"] [data-baseweb="select"] > div {
+        background-color: #FFFFFF !important;
+        border: 1px solid #D0DBD5 !important;
+        border-radius: 10px !important;
+        color: #0F1F18 !important;
+    }
+    section[data-testid="stMain"] [data-baseweb="select"] span,
+    section[data-testid="stMain"] [data-baseweb="select"] div {
+        color: #0F1F18 !important;
+    }
+    section[data-testid="stMain"] [data-baseweb="select"] svg {
+        fill: #334B41 !important;
+        color: #334B41 !important;
+    }
+    /* Menú desplegable flotante de BaseWeb (montado en body) */
+    div[data-baseweb="popover"],
+    div[data-baseweb="popover"] > div,
+    div[data-baseweb="menu"],
+    ul[role="listbox"],
+    ul[data-testid="stSelectboxVirtualDropdown"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #D0DBD5 !important;
+        border-radius: 10px !important;
+        color: #0F1F18 !important;
+    }
+    li[role="option"] {
+        background-color: #FFFFFF !important;
+        color: #0F1F18 !important;
+    }
+    li[role="option"]:hover,
+    li[role="option"][aria-selected="true"] {
+        background-color: #EAF3EE !important;
+        color: #0D2A1F !important;
+        font-weight: 600 !important;
+    }
+    /* TextInput y NumberInput */
+    section[data-testid="stMain"] .stTextInput [data-baseweb="input"],
+    section[data-testid="stMain"] .stTextInput [data-baseweb="base-input"],
+    section[data-testid="stMain"] .stNumberInput [data-baseweb="input"],
+    section[data-testid="stMain"] .stNumberInput [data-baseweb="base-input"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #D0DBD5 !important;
+        border-radius: 10px !important;
+        color: #0F1F18 !important;
+    }
+    section[data-testid="stMain"] input {
+        background-color: #FFFFFF !important;
+        color: #0F1F18 !important;
+        caret-color: #0F1F18 !important;
+    }
+    section[data-testid="stMain"] input::placeholder {
+        color: #7A8D84 !important;
+        opacity: 1 !important;
+    }
+    /* Botones en el área principal (evita botones negros de Dark Mode) */
+    section[data-testid="stMain"] .stButton > button,
+    section[data-testid="stMain"] button[kind="secondary"] {
+        background-color: #FFFFFF !important;
+        color: #165B40 !important;
+        border: 1px solid #C9D8D0 !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        font-size: 0.82rem !important;
+        box-shadow: 0 1px 2px rgba(13, 42, 31, 0.04) !important;
+    }
+    section[data-testid="stMain"] .stButton > button p,
+    section[data-testid="stMain"] .stButton > button span {
+        color: #165B40 !important;
+    }
+    section[data-testid="stMain"] .stButton > button:hover {
+        background-color: #EAF3EE !important;
+        border-color: #1E6B4F !important;
+        color: #0D2A1F !important;
+    }
+    /* Slider en verde corporativo */
+    section[data-testid="stMain"] [data-testid="stSlider"] [data-baseweb="slider"] div[role="slider"] {
+        background-color: #1B6E4E !important;
+        border-color: #1B6E4E !important;
+    }
+    section[data-testid="stMain"] [data-testid="stSliderTickBarMin"],
+    section[data-testid="stMain"] [data-testid="stSliderTickBarMax"],
+    section[data-testid="stMain"] [data-testid="stThumbValue"] {
+        color: #165B40 !important;
+        font-weight: 600 !important;
+    }
+    /* Contenedores con borde suave (#E3E8E5) en lugar del borde oscuro de Dark Mode */
+    section[data-testid="stMain"] div[data-testid="stVerticalBlockBorderWrapper"],
+    section[data-testid="stMain"] div[data-testid="stHorizontalBlock"] > div > div[style*="border"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #E3E8E5 !important;
+        border-radius: 14px !important;
+    }
+    /* ================= TARJETAS EJECUTIVAS ================= */
     .ransa-card {
         background: #FFFFFF;
         border: 1px solid #E3E8E5;
@@ -156,13 +280,6 @@ def aplicar_estilos_globales() -> None:
         font-weight: 600;
         padding: 4px 10px;
         border-radius: 6px;
-    }
-    /* Contenedores nativos de Streamlit con borde suave */
-    div[data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #FFFFFF !important;
-        border: 1px solid #E3E8E5 !important;
-        border-radius: 14px !important;
-        padding: 4px !important;
     }
     </style>
     """

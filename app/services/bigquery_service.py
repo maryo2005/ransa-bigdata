@@ -73,7 +73,7 @@ class BigQueryService:
         dataset_id: str | None = None,
         location: str | None = None,
         config_path: Path | str | None = None,
-        cache_ttl_seconds: int = 300,
+        cache_ttl_seconds: int = 600,
     ) -> None:
         cfg = cargar_configuracion_bigquery(config_path=config_path)
         self.project_id: str = project_id or cfg["project_id"]
@@ -217,7 +217,7 @@ class BigQueryService:
         departamento: str | None = None,
         nivel_riesgo: str | None = None,
         prediccion: int | None = None,
-        limite: int = 3000,
+        limite: int = 2000,
     ) -> list[dict[str, Any]]:
         cache_key = (
             "listar_tramos_mapa",
@@ -274,7 +274,7 @@ class BigQueryService:
               LON_INICIO,
               LAT_FIN,
               LON_FIN,
-              GEOMETRIA_WKT
+              ST_ASTEXT(ST_SIMPLIFY(SAFE.ST_GEOGFROMTEXT(GEOMETRIA_WKT), 2500)) AS GEOMETRIA_WKT
             FROM `{self.project_id}.{self.dataset_id}.{vista}`
             WHERE {where_sql}
             ORDER BY RISK_SCORE DESC
@@ -333,7 +333,7 @@ class BigQueryService:
               LONGITUD_KM,
               RISK_SCORE,
               RISK_EXPOSURE,
-              GEOMETRIA_WKT
+              ST_ASTEXT(ST_SIMPLIFY(SAFE.ST_GEOGFROMTEXT(GEOMETRIA_WKT), 500)) AS GEOMETRIA_WKT
             FROM `{self.project_id}.{self.dataset_id}.{tabla_detalle}`
             WHERE SCENARIO IN ('BALANCED', 'SHORTEST', 'RISK_PRIORITY')
             ORDER BY SCENARIO ASC, SEQUENCE ASC
@@ -354,7 +354,7 @@ class BigQueryService:
                   LONGITUD_KM,
                   RISK_SCORE,
                   RISK_EXPOSURE,
-                  GEOMETRIA_WKT
+                  ST_ASTEXT(ST_SIMPLIFY(SAFE.ST_GEOGFROMTEXT(GEOMETRIA_WKT), 500)) AS GEOMETRIA_WKT
                 FROM `{self.project_id}.{self.dataset_id}.{vista_detalle}`
                 ORDER BY SEQUENCE ASC
             """

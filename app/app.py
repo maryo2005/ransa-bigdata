@@ -53,26 +53,26 @@ ICONOS_MENU = {
 
 @st.cache_resource
 def obtener_servicio_bq() -> BigQueryService:
-    return BigQueryService()
+    return BigQueryService(cache_ttl_seconds=600)
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_resumen_red() -> dict[str, Any]:
     return obtener_servicio_bq().obtener_resumen_red()
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_rutas_recomendadas(limite: int = 20) -> list[dict[str, Any]]:
     return obtener_servicio_bq().listar_rutas_recomendadas(limite=limite)
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_tramos_mapa(
     ruta: str | None = None,
     departamento: str | None = None,
     nivel_riesgo: str | None = None,
     prediccion: int | None = None,
-    limite: int = 3000,
+    limite: int = 2000,
 ) -> list[dict[str, Any]]:
     return obtener_servicio_bq().listar_tramos_mapa(
         ruta=ruta,
@@ -83,38 +83,45 @@ def cached_tramos_mapa(
     )
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_catalogos_filtros() -> dict[str, list[str]]:
     return obtener_servicio_bq().listar_catalogos_filtros()
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_detalle_ruta_recomendada() -> list[dict[str, Any]]:
     return obtener_servicio_bq().obtener_detalle_ruta_recomendada()
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_corredores_riesgo(limite: int = 20) -> list[dict[str, Any]]:
     return obtener_servicio_bq().listar_corredores_riesgo(limite=limite)
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_indice_tramos(limite: int = 300) -> list[dict[str, Any]]:
     return obtener_servicio_bq().listar_indice_tramos(limite=limite)
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_tramo_por_id(id_tramo: str | int) -> dict[str, Any] | None:
     return obtener_servicio_bq().obtener_tramo_por_id(id_tramo)
 
 
 def cambiar_seccion(destino: str) -> None:
     st.session_state["seccion_activa"] = destino
-    st.rerun()
+
+
+def _limpiar_caches_bigquery() -> None:
+    obtener_servicio_bq().limpiar_cache()
+    st.cache_data.clear()
 
 
 def renderizar_sidebar() -> str:
-    if "seccion_activa" not in st.session_state:
+    if (
+        "seccion_activa" not in st.session_state
+        or st.session_state["seccion_activa"] not in SECCIONES_MENU
+    ):
         st.session_state["seccion_activa"] = SECCIONES_MENU[0]
 
     with st.sidebar:
@@ -125,23 +132,20 @@ def renderizar_sidebar() -> str:
         </div>
         """)
 
-        idx_actual = SECCIONES_MENU.index(st.session_state["seccion_activa"])
-        seleccion = st.radio(
+        st.radio(
             "Navegación",
             options=SECCIONES_MENU,
-            index=idx_actual,
+            key="seccion_activa",
             format_func=lambda s: ICONOS_MENU.get(s, s),
             label_visibility="collapsed",
         )
-        if seleccion != st.session_state["seccion_activa"]:
-            st.session_state["seccion_activa"] = seleccion
-            st.rerun()
 
         render_html('<div style="height:28px;"></div>')
-        if st.button("↻ Sincronizar datos BigQuery", width="stretch"):
-            obtener_servicio_bq().limpiar_cache()
-            st.cache_data.clear()
-            st.rerun()
+        st.button(
+            "↻ Sincronizar datos BigQuery",
+            on_click=_limpiar_caches_bigquery,
+            width="stretch",
+        )
 
         render_html("""
         <div style="border-top:1px solid #1B4334;margin-top:24px;padding-top:16px;">
@@ -165,37 +169,41 @@ def main() -> None:
     )
     aplicar_estilos_globales()
     seccion = renderizar_sidebar()
-    renderizar_barra_superior()
 
-    if seccion == "Inicio / Resumen":
-        render_vista_inicio(
-            fn_resumen_red=cached_resumen_red,
-            fn_tramos_mapa=cached_tramos_mapa,
-            fn_corredores=cached_corredores_riesgo,
-            ir_a_seccion=cambiar_seccion,
-        )
-    elif seccion == "Planificar ruta":
-        render_vista_planificar_ruta(
-            fn_rutas_recomendadas=cached_rutas_recomendadas,
-            fn_detalle_ruta=cached_detalle_ruta_recomendada,
-        )
-    elif seccion == "Mapa de riesgo":
-        render_vista_mapa_riesgo(
-            fn_catalogos=cached_catalogos_filtros,
-            fn_tramos_mapa=cached_tramos_mapa,
-        )
-    elif seccion == "Análisis por corredor":
-        render_vista_corredores(
-            fn_resumen_red=cached_resumen_red,
-            fn_corredores=cached_corredores_riesgo,
-        )
-    elif seccion == "Detalle de tramos":
-        render_vista_detalle_tramos(
-            fn_indice_tramos=cached_indice_tramos,
-            fn_tramo_por_id=cached_tramo_por_id,
-        )
-    elif seccion == "Información del modelo":
-        render_vista_info_modelo()
+    main_slot = st.empty()
+    with main_slot.container():
+        renderizar_barra_superior()
+
+        if seccion == "Inicio / Resumen":
+            render_vista_inicio(
+                fn_resumen_red=cached_resumen_red,
+                fn_tramos_mapa=cached_tramos_mapa,
+                fn_corredores=cached_corredores_riesgo,
+                ir_a_seccion=cambiar_seccion,
+            )
+        elif seccion == "Planificar ruta":
+            render_vista_planificar_ruta(
+                fn_rutas_recomendadas=cached_rutas_recomendadas,
+                fn_detalle_ruta=cached_detalle_ruta_recomendada,
+            )
+        elif seccion == "Mapa de riesgo":
+            render_vista_mapa_riesgo(
+                fn_resumen_red=cached_resumen_red,
+                fn_catalogos=cached_catalogos_filtros,
+                fn_tramos_mapa=cached_tramos_mapa,
+            )
+        elif seccion == "Análisis por corredor":
+            render_vista_corredores(
+                fn_resumen_red=cached_resumen_red,
+                fn_corredores=cached_corredores_riesgo,
+            )
+        elif seccion == "Detalle de tramos":
+            render_vista_detalle_tramos(
+                fn_indice_tramos=cached_indice_tramos,
+                fn_tramo_por_id=cached_tramo_por_id,
+            )
+        elif seccion == "Información del modelo":
+            render_vista_info_modelo()
 
 
 if __name__ == "__main__":

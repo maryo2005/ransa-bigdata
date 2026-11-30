@@ -158,9 +158,13 @@ class TestStreamlitBigQueryIntegration(unittest.TestCase):
                 ruta="PE3S", departamento="CUSCO", nivel_riesgo="ALTO", prediccion=1
             )
             self.assertEqual(len(tramos), 1)
+            sql_mapa = mock_client.query.call_args[0][0]
+            self.assertIn("ST_SIMPLIFY(SAFE.ST_GEOGFROMTEXT(GEOMETRIA_WKT), 2500)", sql_mapa)
 
             detalle = svc.obtener_detalle_ruta_recomendada()
             self.assertEqual(detalle[0]["SCENARIO"], "BALANCED")
+            sql_detalle = mock_client.query.call_args[0][0]
+            self.assertIn("ST_SIMPLIFY(SAFE.ST_GEOGFROMTEXT(GEOMETRIA_WKT), 500)", sql_detalle)
 
             corredores = svc.listar_corredores_riesgo(limite=5)
             self.assertEqual(corredores[0]["RUTA_JOIN"], "PE30A")
@@ -168,6 +172,8 @@ class TestStreamlitBigQueryIntegration(unittest.TestCase):
             tramo_id = svc.obtener_tramo_por_id(1001)
             self.assertIsNotNone(tramo_id)
             self.assertEqual(tramo_id["CODIGO_RUTA"], "PE-3S")
+            sql_tramo = mock_client.query.call_args[0][0]
+            self.assertNotIn("ST_SIMPLIFY", sql_tramo)
 
             svc.limpiar_cache()
             self.assertEqual(len(svc._cache), 0)
@@ -254,6 +260,11 @@ class TestStreamlitBigQueryIntegration(unittest.TestCase):
 
         for py_file in APP_DIR.rglob("*.py"):
             if py_file.name == "ui_theme.py":
+                tema_css = py_file.read_text(encoding="utf-8")
+                self.assertIn('[data-stale="true"]', tema_css)
+                self.assertIn("#D0DBD5", tema_css)
+                self.assertIn("#0F1F18", tema_css)
+                self.assertIn("#334B41", tema_css)
                 continue
             contenido = py_file.read_text(encoding="utf-8")
             self.assertNotIn(

@@ -13,7 +13,7 @@ import plotly.graph_objects as go
 
 
 PERU_CENTER = {"lat": -9.19, "lon": -75.015}
-PERU_DEFAULT_ZOOM = 4.6
+PERU_DEFAULT_ZOOM = 4.45
 
 COLOR_RISK_LOW = "#5B8C75"       # Verde salvia (menor riesgo)
 COLOR_RISK_MEDIUM = "#C58B3B"    # Ámbar (intermedio)

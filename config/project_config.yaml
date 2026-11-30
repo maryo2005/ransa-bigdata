@@ -65,3 +65,7 @@ bigquery:
     route_comparison: "vw_comparacion_rutas"
     recommended_route_detail: "vw_ruta_recomendada_detalle"
     corridor_summary: "vw_resumen_corredores"
+    map_segment_risk: "vw_mapa_riesgo_tramos"
+    map_recommended_route: "vw_mapa_ruta_recomendada"
+    fact_segment_risk_view: "fact_riesgo_tramo"
+    fact_route_optimization_view: "fact_optimizacion_ruta"

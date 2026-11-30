@@ -122,6 +122,17 @@ pytest -q
 spark-submit src/modeling/40_compare_models.py
 python src/modeling/40_compare_models.py --local-only
 
-# 4. Ejecutar interfaz interactiva (etapa final)
-streamlit run app/app.py
+# 4. Autenticación con Google Cloud (lectura de BigQuery)
+gcloud auth application-default login
+gcloud config set project ransa-big-data-2026
+
+# 5. Ejecutar interfaz interactiva (Ransa Analytics)
+streamlit run src/interface/app.py
 ```
+
+### Estructura de la aplicación web (`src/interface/`):
+- `app.py`: Punto de entrada de Streamlit y router de navegación corporativa.
+- `services/bigquery_service.py`: Servicio centralizado de consultas a BigQuery (`ransa_gold_analytics`) con caching `@st.cache_data`.
+- `components/components.py`: Componentes visuales reutilizables (sidebar oscuro, banner superior, tarjetas métricas y avisos metodológicos).
+- `styles/theme.css`: Hoja de estilos con la paleta e identidad visual de Ransa.
+- `pages/`: Módulos de las 6 vistas funcionales (`_01_inicio`, `_02_planificar_ruta`, `_03_mapa_riesgo`, `_04_analisis_corredor`, `_05_detalle_tramos`, `_06_informacion_modelo`).

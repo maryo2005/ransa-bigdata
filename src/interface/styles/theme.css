@@ -1,0 +1,101 @@
+/* theme.css — Ransa Analytics: Identidad Corporativa Ransa basada en Figma */
+
+:root {
+    --ransa-green-dark: #0A2618;
+    --ransa-green-sidebar: #0E3321;
+    --ransa-green-primary: #1B5E39;
+    --ransa-green-accent: #2E8540;
+    --ransa-green-light: #48BB78;
+    --ransa-green-soft: #E8F5E9;
+    --ransa-bg-app: #F7FAFC;
+    --ransa-card-white: #FFFFFF;
+    --ransa-text-dark: #1A202C;
+    --ransa-text-muted: #718096;
+    --ransa-border: #E2E8F0;
+    --ransa-orange: #DD6B20;
+    --ransa-red: #E53E3E;
+}
+
+/* Fondo principal */
+.stApp {
+    background-color: var(--ransa-bg-app);
+    color: var(--ransa-text-dark);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Sidebar Corporativo Oscuro */
+section[data-testid="stSidebar"] {
+    background-color: var(--ransa-green-dark) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+section[data-testid="stSidebar"] * {
+    color: #F7FAFC !important;
+}
+
+section[data-testid="stSidebar"] .stRadio > div {
+    gap: 4px;
+}
+
+section[data-testid="stSidebar"] .stRadio label {
+    padding: 8px 12px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+section[data-testid="stSidebar"] .stRadio label:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Tarjetas y Métricas */
+div[data-testid="stMetric"] {
+    background: var(--ransa-card-white);
+    border: 1px solid var(--ransa-border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+div[data-testid="stMetric"] label {
+    color: var(--ransa-text-muted) !important;
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.02em;
+}
+
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    font-size: 2.1rem !important;
+    font-weight: 700 !important;
+    color: var(--ransa-text-dark) !important;
+}
+
+/* Botones con estilo ejecutivo */
+.stButton > button {
+    background-color: var(--ransa-green-primary) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 0.6rem 1.6rem !important;
+    font-weight: 600 !important;
+    font-size: 0.9rem !important;
+    box-shadow: 0 2px 4px rgba(27, 94, 57, 0.2) !important;
+    transition: all 0.2s ease !important;
+}
+
+.stButton > button:hover {
+    background-color: var(--ransa-green-accent) !important;
+    box-shadow: 0 4px 8px rgba(27, 94, 57, 0.3) !important;
+}
+
+/* Tablas DataFrame */
+.stDataFrame {
+    border: 1px solid var(--ransa-border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: white;
+}
+
+/* Ocultar elementos decorativos innecesarios de Streamlit */
+#MainMenu { visibility: hidden; }
+header { visibility: hidden; }
+footer { visibility: hidden; }

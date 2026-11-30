@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -14,11 +15,20 @@ spec.loader.exec_module(val_mod)
 class TestBigQuerySchema(unittest.TestCase):
     def test_bigquery_expected_schemas_match_config(self):
         cfg_path = REPO_ROOT / "config" / "project_config.yaml"
-        texto = cfg_path.read_text(encoding="utf-8")
-        self.assertIn('fact_segment_risk: "hecho_riesgo_tramo"', texto)
-        self.assertIn('route_recommendations: "rutas_recomendadas"', texto)
-        self.assertIn("SCORE_RIESGO", val_mod.EXPECTED_SCHEMAS["hecho_riesgo_tramo"])
-        self.assertIn("COSTO_RUTA", val_mod.EXPECTED_SCHEMAS["rutas_recomendadas"])
+        with cfg_path.open("r", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f)
+
+        bq_cfg = cfg["bigquery"]
+        self.assertEqual(bq_cfg["location"], "southamerica-west1")
+
+        bq_tables = bq_cfg["tables"]
+        self.assertIn(bq_tables["fact_segment_risk"], val_mod.EXPECTED)
+        self.assertIn(bq_tables["route_recommendations"], val_mod.EXPECTED)
+        self.assertIn("RISK_SCORE", val_mod.EXPECTED["hecho_riesgo_tramo"]["columns"])
+        self.assertIn(
+            "WEIGHTED_RISK_SCORE",
+            val_mod.EXPECTED["rutas_recomendadas"]["columns"],
+        )
 
 
 if __name__ == "__main__":

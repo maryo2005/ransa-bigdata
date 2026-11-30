@@ -58,4 +58,10 @@ bigquery:
   tables:
     fact_segment_risk: "hecho_riesgo_tramo"
     route_recommendations: "rutas_recomendadas"
+    route_recommendations_detail: "rutas_recomendadas_detalle"
     route_summary: "resumen_rutas"
+  views:
+    segment_risk: "vw_tramos_riesgo"
+    route_comparison: "vw_comparacion_rutas"
+    recommended_route_detail: "vw_ruta_recomendada_detalle"
+    corridor_summary: "vw_resumen_corredores"

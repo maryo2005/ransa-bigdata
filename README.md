@@ -9,7 +9,7 @@ Proyecto académico de la asignatura **Big Data y Analítica de Datos** (Univers
 | **Aguilar Chacón, Kiara** | Calidad y documentación | Análisis y modelado |
 | **Arroyo Terán, Álvaro** | Coordinación | Ingeniería de datos |
 | **Valencia Galarreta, Maryory** | Análisis y modelado | Calidad y documentación |
-| **Vásquez Carrillo, Lorena** | Ingeniería de datos | Coordinación |[cite: 215, 216]
+| **Vásquez Carrillo, Lorena** | Ingeniería de datos | Coordinación |
 
 ---
 
@@ -17,8 +17,8 @@ Proyecto académico de la asignatura **Big Data y Analítica de Datos** (Univers
 
 Tras evaluar el entorno local (*On-Premise* con Hadoop/YARN/Spark y pruebas de memoria/CPU), la solución se desplegó en **Google Cloud Platform (GCP)** (`southamerica-west1`) desacoplando almacenamiento, cómputo y consumo analítico:
 
-- **Almacenamiento (Data Lake Medallion en GCS):** bucket `gs://ransa-big-data-2026-lake/` organizado en capas **Bronze** (inmutable, ~330.06 MiB / 15 objetos), **Silver** (limpieza, estandarización y banderas de calidad en **Parquet + Snappy**) y **Gold** (tablas integradas, variables agregadas y conjuntos de modelado en **Parquet + Snappy**, incluyendo `dataset_integrado_tramos_2026/` con 7,058 tramos únicos y 88 columnas)[cite: 221, 238, 244, 245].
-- **Procesamiento distribuido:** clúster efímero **Cloud Dataproc** (`ransa-spark`, región `southamerica-west1`, 1 nodo master `e2-standard-2` y 2 nodos worker `e2-standard-2`, con `--delete-max-idle=60m`) ejecutando trabajos **Apache Spark / PySpark** y **Spark MLlib**[cite: 218, 221, 224].
+- **Almacenamiento (Data Lake Medallion en GCS):** bucket `gs://ransa-big-data-2026-lake/` organizado en capas **Bronze** (inmutable, ~330.06 MiB / 15 objetos), **Silver** (limpieza, estandarización y banderas de calidad en **Parquet + Snappy**) y **Gold** (tablas integradas, variables agregadas y conjuntos de modelado en **Parquet + Snappy**, incluyendo `dataset_integrado_tramos_2026/` con 7,058 tramos únicos y 88 columnas).
+- **Procesamiento distribuido:** clúster efímero **Cloud Dataproc** (`ransa-spark`, región `southamerica-west1`, 1 nodo master `e2-standard-2` y 2 nodos worker `e2-standard-2`, con `--delete-max-idle=60m`) ejecutando trabajos **Apache Spark / PySpark** y **Spark MLlib**.
 - **Optimización y grafos:** cálculo de `RISK_SCORE` con el modelo ganador (**Random Forest**), construcción del grafo vial (5,637 nodos y 5,666 aristas en la componente principal; 80.36% de cobertura de segmentos válidos) y optimización mediante **Dijkstra** bajo los criterios `SHORTEST`, `BALANCED` y `RISK_PRIORITY`.
 - **Capa analítica y consumo:** dataset `ransa-big-data-2026.ransa_gold_analytics` en **Google BigQuery** (tablas dimensionales/hechos y vistas como `vw_tramos_riesgo`, `vw_comparacion_rutas`, `vw_ruta_recomendada_detalle` y `vw_resumen_corredores`) y tablero en **Looker Studio**.
 
@@ -29,7 +29,7 @@ Fuentes oficiales (MTC / OSITRAN / IDEP)
               └─► Gold (dataset_integrado_tramos_2026/ y datasets ML)
                     └─► Random Forest (Spark MLlib) ─► RISK_SCORE
                           └─► Grafo vial + Dijkstra (SHORTEST / BALANCED / RISK_PRIORITY)
-                                └─► BigQuery (ransa_gold_analytics) ─► Looker Studio
+                                └─► BigQuery (ransa_gold_analytics) ─► Looker Studio / Ransa Analytics
 ```
 
 ---
@@ -51,6 +51,8 @@ El proyecto utiliza exclusivamente fuentes públicas abiertas (sin datos interno
 
 ```text
 ransa-bigdata/
+├── app/                  # Interfaz ligera y servicios BigQuery / ponderación
+├── config/               # Configuración centralizada (project_config.yaml)
 ├── data/                 # manifest/ y sample/ (muestras/metadatos ligeros; sin datasets pesados)
 ├── evidence/             # Evidencias de calidad, modelos, rendimiento, escalabilidad y seguridad
 ├── notebooks/            # Notebooks exploratorios y de apoyo
@@ -60,7 +62,14 @@ ransa-bigdata/
 │   ├── transformation/   # Transformaciones hacia Silver / Gold
 │   ├── quality/          # Validaciones y consolidación de calidad (ej. 07_quality_summary.py)
 │   ├── integration/      # Integración por tramo, grafo vial y optimización de rutas
-│   └── modeling/         # Tuning, entrenamiento y evaluación de modelos (RF, DT, LR, GBT)
+│   ├── modeling/         # Tuning, entrenamiento y evaluación de modelos (RF, DT, LR, GBT)
+│   └── interface/        # Aplicación web ejecutiva Ransa Analytics (Streamlit + Figma)
+│       ├── app.py        # Punto de entrada y navegación (6 módulos)
+│       ├── components/   # Componentes visuales y tarjetas KPI
+│       ├── pages/        # Vistas funcionales (Inicio, Planificar, Mapa, Corredor, Detalle, Modelo)
+│       ├── services/     # Clientes BigQuery y parser de geometrías GeoJSON
+│       └── styles/       # Hoja de estilos corporativa (theme.css)
+├── tests/                # Pruebas automatizadas (pytest)
 ├── .gitignore            # Exclusión de credenciales, .env y archivos pesados
 └── README.md
 ```
@@ -102,6 +111,19 @@ gcloud dataproc clusters create ransa-spark \
   --bucket="${BUCKET}"
 ```
 
+### Ejecución de la aplicación web ejecutiva (Ransa Analytics)
+
+1. **Autenticación con Google Cloud (lectura de BigQuery):**
+```bash
+gcloud auth application-default login
+gcloud config set project ransa-big-data-2026
+```
+
+2. **Ejecutar la interfaz interactiva:**
+```bash
+streamlit run src/interface/app.py
+```
+
 ---
 
 ## Orden de ejecución del pipeline
@@ -134,5 +156,3 @@ gcloud dataproc clusters create ransa-spark \
 
 - **Marco normativo:** alineado con la **Ley N.° 29733** (Ley de Protección de Datos Personales) y su Reglamento (**D.S. N.° 016-2024-JUS**), además del **D.L. N.° 1412** y licencias abiertas de las fuentes estatales.
 - **Limitaciones principales:** se trabaja con datos históricos/batch (sin tráfico ni emergencias en tiempo real), el `RISK_SCORE` es una medida relativa y no una probabilidad calibrada, el grafo cubre el `80.36%` de los segmentos válidos con tramos bidireccionales y no incorpora restricciones operativas internas de Ransa (pesos, peajes, combustible ni reglas de flota). No reemplaza un sistema GPS o TMS operativo.
-
-

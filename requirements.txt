@@ -16,6 +16,7 @@ networkx>=3.2.1
 # Interfaz analítica y visualización (etapa app/)
 streamlit>=1.35.0
 plotly>=5.22.0
+pydeck>=0.8.0
 
 # Pruebas automatizadas y calidad de código
 pytest>=8.0.0
